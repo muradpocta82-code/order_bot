@@ -1728,17 +1728,23 @@ async def test_sheets() -> None:
 
     settings = load_settings()
     off = replace(settings, google_sa_file="", sheets_id="")
-    check("без настроек выгрузка выключена", sheets.ready(off) is False)
-    check("без настроек статус — подсказка", sheets.credentials_path(off) is None)
+    # .env на сервере может содержать настоящий GOOGLE_SA_FILE — тест не должен на него смотреть
+    saved_env = sheets._env_value
+    sheets._env_value = lambda name: ""
+    try:
+        check("без настроек выгрузка выключена", sheets.ready(off) is False)
+        check("без настроек статус — подсказка", sheets.credentials_path(off) is None)
+        added = await sheets.append_rows(off, [["тест"]])
+        check("пустая выгрузка не падает", added is False)
+        ok, reason = await sheets.check(off)
+        check("статус без настроек — неизвестно", ok is None and "не найден" in reason, reason)
+    finally:
+        sheets._env_value = saved_env
     half = replace(settings, google_sa_file="нет-такого-файла.json", sheets_id="abc")
     check("нет файла ключа — выключено", sheets.ready(half) is False)
     on = replace(settings, google_sa_file=str(BASE_DIR / "requirements.txt"), sheets_id="abc")
     check("ключ и таблица есть — включено", sheets.ready(on) is True)
     check("идентификатор берётся из настроек", sheets.sheet_id(on) == "abc")
-    added = await sheets.append_rows(off, [["тест"]])
-    check("пустая выгрузка не падает", added is False)
-    ok, reason = await sheets.check(off)
-    check("статус без настроек — неизвестно", ok is None and "не найден" in reason, reason)
 
 
 def test_google_key() -> None:

@@ -181,11 +181,18 @@ class Database:
         )
         await self.conn.commit()
 
-    async def clear_chat_state(self, chat_id: int) -> None:
+    async def clear_chat_state(self, chat_id: int, name: str | None = None) -> None:
+        """Сбрасывает состояние чата: одно (name) или все (без name)."""
         assert self.conn is not None
-        await self.conn.execute(
-            "DELETE FROM chat_state WHERE chat_id = %s", (int(chat_id),)
-        )
+        if name is None:
+            await self.conn.execute(
+                "DELETE FROM chat_state WHERE chat_id = %s", (int(chat_id),)
+            )
+        else:
+            await self.conn.execute(
+                "DELETE FROM chat_state WHERE chat_id = %s AND name = %s",
+                (int(chat_id), str(name)),
+            )
         await self.conn.commit()
 
     async def set_setting(self, key: str, value: str) -> None:

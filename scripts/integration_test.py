@@ -567,6 +567,13 @@ async def main() -> int:
         assert msg is not None
         await harness.callback("rday:off:0", msg, user=USER)
         check("напоминания отключены", await db.get_chat_state(CHAT_ID, "remind_off") == "1")
+        await db.set_chat_state(CHAT_ID, "probe_a", "1")
+        await db.set_chat_state(CHAT_ID, "probe_b", "1")
+        await db.clear_chat_state(CHAT_ID, "probe_a")
+        check("сброс состояния по имени", await db.get_chat_state(CHAT_ID, "probe_a") is None)
+        check("чужое состояние цело", await db.get_chat_state(CHAT_ID, "probe_b") == "1")
+        await db.clear_chat_state(CHAT_ID)
+        check("сброс всех состояний", await db.get_chat_state(CHAT_ID, "probe_b") is None)
 
         print("\n[12] /quality, /health, /export")
         session.sent.clear()
